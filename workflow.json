@@ -1,0 +1,1718 @@
+{
+  "name": "คลังบัญชี",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "name": "1. Schedule (Daily 9am)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        176
+      ],
+      "id": "48a3d355-1123-4e7b-8132-9990dcd9a20f"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 10,
+        "filters": {
+          "q": "newer_than:30d has:attachment (category:updates OR from:noreply-invoice@commercial.tiktok.com OR from:invoice+statements@mail.anthropic.com OR from:invoice+statements@midjourney.com OR from:no-reply@agoda.com OR from:E-Tax@foodpassion.co.th OR from:noreply@sparkev.co OR from:info@freepik.com OR from:billing3@jobbkk.com OR from:sellersupport@shop.tiktok.com OR from:cloudplatform-noreply@google.com OR from:KPLUS@kasikornbank.com OR from:kbiz@kasikornbank.com OR from:scbeasynet@scb.co.th OR from:e-statement@cardx.co.th OR from:invoice+statements+acct_16LUg6AS3MUeOF3F@stripe.com OR from:invoice+statements+acct_1pvfnjeeedv872ud@stripe.com OR from:invoice+statements+acct_1mtinlc3rud61rif@stripe.com OR from:invoice+statements+acct_16tjdOIhZVFLXwBV@stripe.com OR from:canva.com)"
+        }
+      },
+      "name": "2. Gmail [niwatha.co]",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1072,
+        80
+      ],
+      "id": "fadf30bf-d680-4a68-9433-5bfdb06ea442",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_GMAIL_OAUTH_ID",
+          "name": "Your Gmail OAuth"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "messageId": "={{ $json.id }}",
+        "simple": false,
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "name": "3. Get [niwatha.co]",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1296,
+        80
+      ],
+      "id": "2786ceb0-b48b-478e-b81d-33ebe9ea6844",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_GMAIL_OAUTH_ID",
+          "name": "Your Gmail OAuth"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 10,
+        "filters": {
+          "q": "newer_than:30d has:attachment (category:updates OR from:noreply-invoice@commercial.tiktok.com OR from:invoice+statements@mail.anthropic.com OR from:invoice+statements@midjourney.com OR from:no-reply@agoda.com OR from:E-Tax@foodpassion.co.th OR from:noreply@sparkev.co OR from:info@freepik.com OR from:billing3@jobbkk.com OR from:sellersupport@shop.tiktok.com OR from:cloudplatform-noreply@google.com OR from:KPLUS@kasikornbank.com OR from:kbiz@kasikornbank.com OR from:scbeasynet@scb.co.th OR from:e-statement@cardx.co.th OR from:invoice+statements+acct_16LUg6AS3MUeOF3F@stripe.com OR from:invoice+statements+acct_1pvfnjeeedv872ud@stripe.com OR from:invoice+statements+acct_1mtinlc3rud61rif@stripe.com OR from:invoice+statements+acct_16tjdOIhZVFLXwBV@stripe.com OR from:canva.com)"
+        }
+      },
+      "name": "4. Gmail [tiktokads]",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1072,
+        272
+      ],
+      "id": "e43affc0-2c4d-44dd-821b-639ae9f7a931",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_GMAIL_OAUTH_ID",
+          "name": "Your Gmail OAuth"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "messageId": "={{ $json.id }}",
+        "simple": false,
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "name": "5. Get [tiktokads]",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1296,
+        272
+      ],
+      "id": "1ef9ef7f-1f94-4eb9-8e0f-e30ec2f02d1d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_GMAIL_OAUTH_ID",
+          "name": "Your Gmail OAuth"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "name": "6. Merge",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1552,
+        272
+      ],
+      "id": "6251f46e-024e-44a1-b770-69e4711c2143"
+    },
+    {
+      "parameters": {
+        "jsCode": "const seen = new Set();\nconst results = [];\nfor (const item of $input.all()) {\n  const id = item.json.id || item.json.messageId || item.json._emailId;\n  if (id && seen.has(id)) continue;\n  if (id) seen.add(id);\n\n  let attachments = item.json.attachments || [];\n  if (attachments.length === 0 && item.binary) {\n    const keys = Object.keys(item.binary).filter(k => k.startsWith('attachment'));\n    attachments = keys.map(k => ({ name: item.binary[k].fileName || 'unknown', binaryPropertyName: k }));\n  }\n  if (attachments.length === 0) continue;\n\n  let selAtts = attachments;\n  if (attachments.length > 1) {\n    const inv = attachments.find(a => /invoice/i.test(a.name || a.fileName || ''));\n    const rcp = attachments.find(a => /receipt/i.test(a.name || a.fileName || ''));\n    selAtts = rcp ? [rcp] : (inv ? [inv] : [attachments[0]]);\n  }\n\n  const headers = item.json.payload?.headers || [];\n  const fromHeader = headers.find(h => h.name?.toLowerCase() === 'from')?.value || '';\n  const toHeader = headers.find(h => h.name?.toLowerCase() === 'to')?.value || '';\n  const subjHeader = headers.find(h => h.name?.toLowerCase() === 'subject')?.value || '';\n  const dateHeader = headers.find(h => h.name?.toLowerCase() === 'date')?.value || '';\n  // Prefer payload.headers (reliable strings), fallback to top-level fields\n  const rawFrom = item.json.From || item.json.from;\n  const rawTo   = item.json.To   || item.json.to || item.json.deliveredTo;\n  const rawSubj = item.json.Subject || item.json.subject;\n  const rawDate = item.json.Date || item.json.date;\n  const fromStr = (fromHeader || (typeof rawFrom === 'string' ? rawFrom : (rawFrom?.address || rawFrom?.value?.[0]?.address || ''))) || '';\n  const toStr   = (toHeader   || (typeof rawTo   === 'string' ? rawTo   : (rawTo?.address   || ''))) || '';\n  const subjectStr = (subjHeader || (typeof rawSubj === 'string' ? rawSubj : '')) || '';\n  const emailDate  = (dateHeader || (typeof rawDate === 'string' ? rawDate : new Date().toISOString())) || new Date().toISOString();\n  const emailAccount = (String(item.json.deliveredTo || '').includes('tiktokads') || toStr.toLowerCase().includes('tiktokads')) ? 'niwat.tiktokads' : 'niwatha.co';\n\n  for (const att of selAtts) {\n    const fileName = att.name || att.fileName || 'unknown';\n    const bin = item.binary?.[att.binaryPropertyName || 'attachment_0'];\n    if (!bin) continue;\n    results.push({\n      json: {\n        _emailId: id,\n        _emailFrom: fromStr,\n        _emailTo: toStr,\n        _emailSubject: subjectStr,\n        _emailDate: emailDate,\n        _emailAccount: emailAccount,\n        _originalFileName: fileName\n      },\n      binary: { data: bin }\n    });\n  }\n}\nif (results.length === 0) return [];\nreturn results;"
+      },
+      "name": "7. Dedup + Split",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1776,
+        272
+      ],
+      "id": "5821a089-66f4-46c8-ac87-7cc743b14f8f"
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-haiku-4-5-20251001"
+        },
+        "text": "วิเคราะห์เอกสารแนบนี้ร่วมกับข้อมูล email ด้านล่าง ตอบเป็น JSON เท่านั้น ห้ามมีข้อความอื่น\n\nข้อมูล email:\n- From: {{ $('7. Dedup + Split').item.json._emailFrom }}\n- Subject: {{ $('7. Dedup + Split').item.json._emailSubject }}\n- Date: {{ $('7. Dedup + Split').item.json._emailDate }}\n\nตอบ JSON:\n{\"source\":\"ชื่อ vendor\",\"doc_type\":\"TAX|INV|CRN|STM|RCP|WHT\",\"amount_original\":ตัวเลข,\"currency\":\"THB|USD|...\",\"vendor_keyword\":\"keyword\",\"owner\":\"O-agent|Niwat\",\"doc_date\":\"YYYY-MM-DD หรือ null\",\"vat_amount\":ตัวเลข_หรือ_0}\n\nกฎ source: TikTok, SCB, KBank, BBL, Anthropic, Midjourney, Agoda, Freepik, Stripe, CardX, Hostinger, Sparkev, Jobbkk, Google, Meta, Lazada, Shopee หรือชื่อจากเอกสาร\nกฎ doc_type: TAX=ใบกำกับภาษี/tax invoice, CRN=ใบลดหนี้/credit note, WHT=หัก ณ ที่จ่าย/withholding, STM=ใบแจ้งยอด/statement, RCP=ใบเสร็จ/receipt, INV=อื่นๆ\nกฎ owner: \"O-agent\" ถ้าเอกสารมี \"โอ เอเจนท์\" หรือ \"O-Agent\" หรือ \"0105568149339\" มิฉะนั้น \"Niwat\"\nกฎ doc_date: วันที่ในเอกสาร (ไม่ใช่วันที่ email) รูปแบบ YYYY-MM-DD\nกฎ vat_amount: ยอด VAT 7% ในเอกสาร ถ้าไม่มีให้ใส่ 0",
+        "inputType": "binary",
+        "options": {
+          "maxTokens": 512
+        }
+      },
+      "name": "8. AI: Classify & Extract",
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        1552,
+        496
+      ],
+      "id": "35ccf361-4177-4241-bece-69748394ffe4",
+      "credentials": {
+        "anthropicApi": {
+          "id": "REPLACE_ANTHROPIC_API_ID",
+          "name": "Your Anthropic API"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_YOUR_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Vendor_Map",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "keyword",
+              "lookupValue": "={{ $json.vendor_keyword }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "9. Vendor Map",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1968,
+        496
+      ],
+      "id": "eda8219d-a726-4eb4-84dc-d49845a5e4ab",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_GSHEETS_OAUTH_ID",
+          "name": "Your Google Sheets OAuth"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// BP-2 FIX: Use pairedItem auto-resolve (.item) instead of .all().find()\n// Reason: Node 9 Vendor Map (Google Sheets) drops input metadata, so current._emailId is undefined.\n// pairedItem .item respects n8n's automatic item chain tracking.\n\nconst current = $input.item.json || {};\nconst currentBinary = $input.item.binary || {};\n\n// Email metadata — always from Node 7 via pairedItem chain\nlet email = {};\nlet emailBinary = {};\ntry {\n  email = $('7. Dedup + Split').item.json || {};\n  emailBinary = $('7. Dedup + Split').item.binary || {};\n} catch(e) {}\n\n// Determine path + get 9c PDF fields (rules path)\nlet classify_by = 'rules';\nlet pdfFields = {};\ntry {\n  pdfFields = $('9c. PDF Parse Fields').item.json || {};\n  classify_by = pdfFields._classify_by || 'rules';\n} catch(e) {\n  classify_by = 'ai';\n}\n\n// AI result via pairedItem (AI path only)\nlet ai = {};\nif (classify_by === 'ai') {\n  try {\n    const aiItem = $('8. AI: Classify & Extract').item;\n    const rawText = aiItem?.json?.content?.[0]?.text || '';\n    const jsonStr = rawText.replace(/```json\\s*/g, '').replace(/```\\s*/g, '').trim();\n    try { ai = JSON.parse(jsonStr); } catch(e) {}\n  } catch(e) {}\n}\n\n// Rules classification flags (from 9c for rules path, from Node 7b output if available)\nconst rulesSource = pdfFields._rules_source || email._rules_source || null;\nconst rulesDocType = pdfFields._rules_doc_type || email._rules_doc_type || null;\nconst source = (classify_by === 'rules' && rulesSource) ? rulesSource : (ai.source || rulesSource || pdfFields._source || email._source || 'Others');\nconst docType = (classify_by === 'rules' && rulesDocType) ? rulesDocType : (ai.doc_type || rulesDocType || pdfFields._docType || email._docType || 'INV');\n\nconst dateStr = pdfFields._emailDate || email._emailDate || new Date().toISOString();\nconst date = new Date(dateStr);\nconst yearMonth = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');\nconst yyyymmdd = String(date.getFullYear()) + String(date.getMonth() + 1).padStart(2, '0') + String(date.getDate()).padStart(2, '0');\n\nlet owner = pdfFields._owner || ai.owner;\nif (!owner) {\n  const textPool = ((pdfFields._emailSubject || email._emailSubject || '') + ' ' + (pdfFields._emailFrom || email._emailFrom || '')).toLowerCase();\n  owner = (textPool.includes('o-agent') || textPool.includes('โอ เอเจนท์') || textPool.includes('0105568149339')) ? 'O-agent' : 'Niwat';\n}\n\nconst origName = pdfFields._originalFileName || email._originalFileName || '';\nconst ext = origName.includes('.') ? origName.split('.').pop() : 'pdf';\nconst baseName = origName.includes('.') ? origName.substring(0, origName.lastIndexOf('.')) : (origName || 'receipt');\nconst fileName = pdfFields._fileName || (docType + '_' + yyyymmdd + '_' + baseName + '.' + ext);\nconst folderPath = pdfFields._folderPath || ('Expense Data/' + owner + '/' + source + '/' + source + '_' + yearMonth);\n\nconst doc_date = pdfFields.doc_date || ai.doc_date || null;\nconst doc_date_source = pdfFields.doc_date_source || 'email';\nconst doc_date_fallback = pdfFields.doc_date_fallback === true || pdfFields.doc_date_fallback === 'true';\nconst vat_amount = parseFloat(pdfFields.vat_amount || ai.vat_amount) || 0;\n\nlet binary = currentBinary && Object.keys(currentBinary).length > 0 ? currentBinary : emailBinary;\n\nreturn {\n  json: {\n    _source: source, _docType: docType, _owner: owner,\n    _yearMonth: yearMonth, _yyyymmdd: yyyymmdd,\n    _fileName: fileName, _folderPath: folderPath,\n    _emailId: pdfFields._emailId || email._emailId || '',\n    _emailSubject: pdfFields._emailSubject || email._emailSubject || '',\n    _emailFrom: pdfFields._emailFrom || email._emailFrom || '',\n    _emailDate: pdfFields._emailDate || email._emailDate || '',\n    _emailAccount: pdfFields._emailAccount || email._emailAccount || '',\n    amount_original: pdfFields.amount_original !== undefined && pdfFields.amount_original !== '' ? String(pdfFields.amount_original) : (ai.amount_original !== undefined ? String(ai.amount_original) : ''),\n    currency: pdfFields.currency || ai.currency || '',\n    vendor_keyword: pdfFields.vendor_keyword || ai.vendor_keyword || '',\n    expense_type: current.expense_type || pdfFields.expense_type || '',\n    debit_id: current.debit_id || pdfFields.debit_id || '',\n    credit_id: current.credit_id || pdfFields.credit_id || '',\n    classify_by, doc_date, doc_date_source, doc_date_fallback, vat_amount\n  },\n  binary\n};\n"
+      },
+      "name": "10. Build Metadata",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2048,
+        960
+      ],
+      "id": "ad9a6702-5d28-4767-9bcd-68bbdcf740e7"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://script.google.com/macros/s/REPLACE_WITH_YOUR_APPS_SCRIPT_ID/exec",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ folderPath: $json._folderPath, fileName: $json._fileName }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 500
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "name": "11. HTTP: Find/Create Folder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2048,
+        1552
+      ],
+      "id": "7bdd527c-ed29-48ee-b9e1-7a48c42087a1",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $input.item.json;\nconst c = $('10. Build Metadata').item;\nreturn [{ json: {\n  ...c.json,\n  _fileName: f.fileName || c.json._fileName,\n  _wasRenamed: f.wasRenamed || false,\n  folderId: f.folderId,\n  folderUrl: f.folderUrl,\n  folderPath: f.folderPath\n}, binary: c.binary }];"
+      },
+      "name": "12. Add Folder ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2272,
+        1552
+      ],
+      "id": "814f5cb0-66c3-4277-87be-234f486506e3"
+    },
+    {
+      "parameters": {
+        "name": "={{ $json._fileName }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "MyDrive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.folderId }}"
+        },
+        "options": {}
+      },
+      "name": "13. Upload GDrive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2496,
+        1552
+      ],
+      "id": "b9317552-0578-49e4-bd6e-ea017b1ff22d",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE_GDRIVE_OAUTH_ID",
+          "name": "Your Google Drive OAuth"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('10. Build Metadata').item.json._emailAccount }}",
+                    "rightValue": "niwat.tiktokads",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "tiktokads"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('10. Build Metadata').item.json._emailAccount }}",
+                    "rightValue": "niwatha.co",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "niwatha"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "name": "14. Route by Account",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        2720,
+        1520
+      ],
+      "id": "ec312612-d28b-4f2e-b952-c40706d62732",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "markAsRead",
+        "messageId": "={{ $('10. Build Metadata').item.json._emailId }}"
+      },
+      "name": "15a. Mark Read [tiktokads]",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3072,
+        1168
+      ],
+      "id": "8cd0e4e1-3ae7-43ee-b2df-4b63f733e140",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_GMAIL_OAUTH_ID",
+          "name": "Your Gmail OAuth"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "markAsRead",
+        "messageId": "={{ $('10. Build Metadata').item.json._emailId }}"
+      },
+      "name": "15b. Mark Read [niwatha.co]",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3072,
+        1376
+      ],
+      "id": "7844605f-1006-49df-88a3-f6ff5f8a7c2e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_GMAIL_OAUTH_ID",
+          "name": "Your Gmail OAuth"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Expense_Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ new Date().toISOString() }}",
+            "source": "={{ $('10. Build Metadata').item.json._source }}",
+            "owner": "={{ $('10. Build Metadata').item.json._owner }}",
+            "file_name": "={{ $('10. Build Metadata').item.json._fileName }}",
+            "folder_path": "={{ $('10. Build Metadata').item.json._folderPath }}",
+            "email_subject": "={{ $('10. Build Metadata').item.json._emailSubject }}",
+            "email_from": "={{ $('10. Build Metadata').item.json._emailFrom }}",
+            "gdrive_file_link": "={{ $('13. Upload GDrive').isExecuted ? ($('13. Upload GDrive').item.json.webViewLink || '') : '' }}",
+            "amount_original": "={{ $('10. Build Metadata').item.json.amount_original }}",
+            "currency": "={{ $('10. Build Metadata').item.json.currency }}",
+            "vendor_keyword": "={{ $('10. Build Metadata').item.json.vendor_keyword || 'Unknown Vendor' }}",
+            "expense_type": "={{ $('10. Build Metadata').item.json.expense_type }}",
+            "debit_id": "={{ $('10. Build Metadata').item.json.debit_id || '1033' }}",
+            "credit_id": "={{ $('10. Build Metadata').item.json.credit_id }}",
+            "remark": "={{ $('10c. FA Match Check').item.json._fa_exists ? 'duplicate' : [(!$('13. Upload GDrive').isExecuted || !$('13. Upload GDrive').item.json.webViewLink) ? 'attachment' : null, (!$('10. Build Metadata').item.json.amount_original || parseFloat($('10. Build Metadata').item.json.amount_original || 0) === 0) ? 'amount' : null, !$('10. Build Metadata').item.json.vendor_keyword ? 'vendor' : null, !$('10. Build Metadata').item.json.debit_id ? 'debit_id' : null, ($('10. Build Metadata').item.json.currency && $('10. Build Metadata').item.json.currency !== 'THB') ? 'currency' : null, $('10. Build Metadata').item.json.doc_date_fallback ? 'doc_date_fallback' : null].filter(x => x).join(',') }}",
+            "fa_status": "={{ $('10c. FA Match Check').item.json._fa_exists ? 'duplicate' : ((!$('13. Upload GDrive').isExecuted || !$('13. Upload GDrive').item.json.webViewLink || !$('10. Build Metadata').item.json.amount_original || parseFloat($('10. Build Metadata').item.json.amount_original || 0) === 0 || !$('10. Build Metadata').item.json.vendor_keyword || !$('10. Build Metadata').item.json.debit_id || ($('10. Build Metadata').item.json.currency && $('10. Build Metadata').item.json.currency !== 'THB')) ? 'pending_review' : 'รอนำเข้า') }}",
+            "fa_entry_id": "={{ $json._fa_expense_id || $json._fa_match_id || '' }}",
+            "doc_date": "={{ $('10. Build Metadata').item.json.doc_date }}",
+            "vat_amount": "={{ $('10. Build Metadata').item.json.vat_amount }}",
+            "classify_by": "={{ $('10. Build Metadata').item.json.classify_by }}",
+            "attachment_status": "={{ $('10c. FA Match Check').item.json._fa_exists ? 'existing_fa' : ($('13. Upload GDrive').isExecuted && $('13. Upload GDrive').item.json.webViewLink ? 'attached' : 'missing') }}",
+            "doc_date_source": "={{ $('10. Build Metadata').item.json.doc_date_source || 'email' }}",
+            "doc_date_fallback": "={{ $('10. Build Metadata').item.json.doc_date_fallback ? 'true' : 'false' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "owner",
+              "displayName": "owner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file_name",
+              "displayName": "file_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "folder_path",
+              "displayName": "folder_path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email_subject",
+              "displayName": "email_subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email_from",
+              "displayName": "email_from",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "gdrive_file_link",
+              "displayName": "gdrive_file_link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount_original",
+              "displayName": "amount_original",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vendor_keyword",
+              "displayName": "vendor_keyword",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "expense_type",
+              "displayName": "expense_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "debit_id",
+              "displayName": "debit_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "credit_id",
+              "displayName": "credit_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "remark",
+              "displayName": "remark",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fa_status",
+              "displayName": "fa_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fa_entry_id",
+              "displayName": "fa_entry_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount_thb",
+              "displayName": "amount_thb",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fx_rate",
+              "displayName": "fx_rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "doc_date_source",
+              "displayName": "doc_date_source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "doc_date_fallback",
+              "displayName": "doc_date_fallback",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "doc_date",
+              "displayName": "doc_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_amount",
+              "displayName": "vat_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "classify_by",
+              "displayName": "classify_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "attachment_status",
+              "displayName": "attachment_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "name": "18. Append Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3648,
+        1248
+      ],
+      "id": "ab1960a9-d3ef-49cc-90c1-9eaf95f319e1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_GSHEETS_OAUTH_ID",
+          "name": "Your Google Sheets OAuth"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "name": "19. Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        3408,
+        304
+      ],
+      "id": "8922b346-cc8e-428c-831e-e8e1d2ea599e"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID",
+        "text": "=⚠️ Expense Pipeline Error\n{{ $json.execution?.error?.message || 'Unknown error' }}\nWorkflow: {{ $json.workflow?.name }}",
+        "additionalFields": {}
+      },
+      "name": "20. Telegram Notify",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3632,
+        304
+      ],
+      "id": "d881c5bf-0bb1-4fe0-a3ee-852e1c4b480e",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_TELEGRAM_API_ID",
+          "name": "Your Telegram Bot API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json._telegramMsg }}",
+        "additionalFields": {}
+      },
+      "id": "notify-success-1",
+      "name": "21. Telegram Success",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4528,
+        1408
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_TELEGRAM_API_ID",
+          "name": "Your Telegram Bot API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_YOUR_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Expense_Log",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "source",
+              "lookupValue": "={{ $json.source }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "lookup-last-1",
+      "name": "21a. Lookup Last Entry",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4096,
+        1408
+      ],
+      "alwaysOutputData": false,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_GSHEETS_OAUTH_ID",
+          "name": "Your Google Sheets OAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const current = $input.item.json;\n\n// Get previous entries for same source from 21a lookup\nconst allPrev = $('21a. Lookup Last Entry').all().map(i => i.json);\nconst prev = allPrev\n  .filter(r => r.file_name !== current.file_name)\n  .sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));\nconst last = prev[0] || null;\n\nconst datePart = (current.doc_date || current.timestamp || '').substring(0, 10);\n\n// Check doc_date_fallback from Build Metadata (safe cross-node ref)\nlet docDateFallback = false;\nlet metaFileName = current.file_name || '-';\nlet metaDocDate = datePart || '-';\ntry {\n  if ($('10. Build Metadata').isExecuted) {\n    const meta = $('10. Build Metadata').item?.json || {};\n    docDateFallback = meta.doc_date_fallback === true;\n    if (meta._fileName) metaFileName = meta._fileName;\n    if (meta.doc_date) metaDocDate = String(meta.doc_date).slice(0, 10);\n  }\n} catch(e) {}\n\nlet msg = `📥 สุดาบันทึกเข้า FA แล้วค่ะบอส\\n`;\nmsg += `\\n`;\nmsg += `🏷️ ร้าน: ${current.source || '-'}\\n`;\nmsg += `👤 เจ้าของ: ${current.owner || '-'}\\n`;\nmsg += `💰 จำนวน: ${current.amount_original || '0'} ${current.currency || ''}\\n`;\nmsg += `📂 ประเภท: ${current.expense_type || '-'}\\n`;\nmsg += `📅 วันที่: ${datePart || '-'}\\n`;\nmsg += `📄 ไฟล์: ${current.file_name || '-'}\\n`;\n\nif (current.fa_entry_id) {\n  msg += `🔢 FA ID: ${current.fa_entry_id}\\n`;\n}\n\nif (last) {\n  const lastAmt = parseFloat(last.amount_original) || 0;\n  const curAmt  = parseFloat(current.amount_original) || 0;\n  const diff = curAmt - lastAmt;\n  const pct  = lastAmt > 0 ? ((diff / lastAmt) * 100).toFixed(1) : '-';\n  const sign = diff >= 0 ? '+' : '';\n  msg += `\\n— เทียบครั้งก่อน —\\n`;\n  msg += `ครั้งก่อน: ${last.amount_original} ${last.currency || current.currency || ''}\\n`;\n  msg += `ต่าง: ${sign}${diff.toFixed(2)} (${pct}%)\\n`;\n} else {\n  msg += `\\n✨ รายการแรกของ ${current.source || 'ร้านนี้'}\\n`;\n}\n\n// Inline fallback warning (merged from 21c+21d)\nif (docDateFallback) {\n  msg += `\\n⚠️ ต้องตรวจวันที่\\n`;\n  msg += `เหตุผล: PDF parse ล้มเหลว (pattern ไม่ match)\\n`;\n  msg += `วันที่ที่ใช้: ${metaDocDate} (จาก email)\\n`;\n  msg += `ควรเช็ค: เปิดใบกำกับ → ตรงกับ ${metaDocDate} ไหม?\\n`;\n  msg += `File: ${metaFileName}\\n`;\n}\n\nreturn { json: { ...current, _telegramMsg: msg } };"
+      },
+      "id": "summary-build-1",
+      "name": "21b. Build Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4320,
+        1408
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Pure rules-based classifier + amount extractor + binary/json restore from 7.Dedup+Split\nconst idx = $itemIndex;\nlet upJson = {}, upBinary = {};\ntry {\n  const up = $('7. Dedup + Split').all()[idx] || {};\n  upJson = up.json || {};\n  upBinary = up.binary || {};\n} catch(e) {}\n\nconst item = $input.item;\nconst j = { ...upJson, ...(item.json || {}) };  // upstream wins for real email fields, current overrides\n\n// --- Extract from headers (robust, fallback to upstream-extracted fields) ---\nconst headers = j.payload?.headers || j.headers || [];\nconst getHeader = (name) => headers.find(h => h.name?.toLowerCase() === name.toLowerCase())?.value || '';\nconst fromHeader = getHeader('from');\nconst toHeader   = getHeader('to');\nconst subjHeader = getHeader('subject');\nconst dateHeader = getHeader('date');\n\nconst rawFrom = j.From || j.from;\nconst from = fromHeader || j._emailFrom || (typeof rawFrom === 'string' ? rawFrom : (rawFrom?.address || rawFrom?.value?.[0]?.address || ''));\nconst subject = subjHeader || j._emailSubject || j.Subject || j.subject || j.snippet || '';\nconst snippet = j.snippet || '';\nconst emailDate = dateHeader || j._emailDate || j.Date || j.date || new Date().toISOString();\nconst emailId = j.id || j.Id || j._emailId || '';\n\n// --- Domain → vendor rules ---\nconst rules = [\n  { re: /anthropic\\.com/i,   source: 'Anthropic',  cat: 'ai_services' },\n  { re: /midjourney\\.com/i,  source: 'Midjourney', cat: 'ai_services' },\n  { re: /freepik\\.com/i,     source: 'Freepik',    cat: 'ai_services' },\n  { re: /openai\\.com/i,      source: 'OpenAI',     cat: 'ai_services' },\n  { re: /cloudplatform-noreply@google\\.com|no-reply@google\\.com|payments-noreply@google\\.com/i, source: 'Google', cat: 'marketing' },\n  { re: /meta\\.com|facebookmail\\.com|fb\\.com/i, source: 'Meta', cat: 'marketing' },\n  { re: /tiktok\\.com/i,      source: 'TikTok',     cat: 'marketing'   },\n  { re: /cursor\\.(sh|com)/i, source: 'Cursor',     cat: 'ai_services' },\n  { re: /replicate\\.com/i,   source: 'Replicate',  cat: 'ai_services' },\n  { re: /n8n\\.io/i,          source: 'n8n',        cat: 'ai_services' },\n  { re: /kasikornbank\\.com|kbiz@kasikornbank|kplus@kasikornbank/i, source: 'KBank', cat: 'banking' },\n  { re: /scb\\.co\\.th|scbeasynet@scb/i, source: 'SCB', cat: 'banking' },\n  { re: /cardx\\.co\\.th/i, source: 'CardX', cat: 'banking' },\n];\nconst hit = rules.find(r => r.re.test(from));\nconst _source = hit ? hit.source : 'Others';\nconst expense_type = hit ? hit.cat : 'marketing';\n// BP-6: Map rules-cat -> Vendor_Map Sheet keyword\nconst KEYWORD_MAP = {\n  'ai_services': 'software_applications',\n  'marketing':   'marketing_&_advertising',\n  'banking':     'bank_charges',\n};\nconst vendor_keyword = KEYWORD_MAP[expense_type] || 'pending_review';\n\n// --- Amount extraction from subject + snippet ---\nconst text = `${subject} ${snippet}`;\nlet amount = 0;\nlet currency = 'USD';\nconst pUSD = text.match(/(?:US\\$|USD\\s*|\\$)\\s*([0-9]+(?:,[0-9]{3})*(?:\\.[0-9]{2}))/i);\nif (pUSD) { amount = parseFloat(pUSD[1].replace(/,/g,'')); currency = 'USD'; }\nif (!amount) {\n  const pTHB = text.match(/([0-9]+(?:,[0-9]{3})*(?:\\.[0-9]{2}))\\s*(?:THB|\\u0e1a\\u0e32\\u0e17|\\u0e3f)/i);\n  if (pTHB) { amount = parseFloat(pTHB[1].replace(/,/g,'')); currency = 'THB'; }\n}\nif (!amount) {\n  const pGen = text.match(/(?:total|amount|due|paid|charged?)[\\s\\S]{0,40}?([0-9]+(?:,[0-9]{3})*(?:\\.[0-9]{2}))/i);\n  if (pGen) { amount = parseFloat(pGen[1].replace(/,/g,'')); }\n}\n// Removed fake 100 fallback — rely on 9c PDF parse. If no amount found, stays 0 → FA errors → operator investigates\n\n// --- Owner by account ---\nconst account = j._emailAccount || (toHeader.includes('tiktokads') ? 'tiktokads' : 'niwatha.co');\nconst owner = account === 'tiktokads' ? 'Niwat-TikTok' : 'Niwat';\n\n// --- Date parts ---\nconst d = new Date(emailDate);\nconst yyyymmdd = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;\nconst yearMonth = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;\n\n// --- File name ---\nlet binary = item.binary && Object.keys(item.binary).length > 0 ? item.binary : upBinary;\nlet originalName = '';\nfor (const k of Object.keys(binary || {})) {\n  if (binary[k]?.fileName) { originalName = binary[k].fileName; break; }\n}\nconst ext = originalName.includes('.') ? originalName.split('.').pop() : 'pdf';\nconst safeName = originalName ? originalName.replace(/[^\\w.\\-]/g, '_') : `receipt_${yyyymmdd}.${ext}`;\nconst _fileName = `INV_${yyyymmdd}_${safeName}`;\nconst _folderPath = `Expense Data/${owner}/${_source}/${_source}_${yearMonth}`;\n\nreturn {\n  json: {\n    ...j,\n    _source, _docType: 'INV', _owner: owner,\n    _yearMonth: yearMonth, _yyyymmdd: yyyymmdd,\n    _fileName, _folderPath,\n    _originalFileName: originalName,\n    _emailId: emailId, _emailSubject: subject, _emailFrom: from,\n    _emailDate: emailDate, _emailAccount: account,\n    amount_original: String(amount), currency,\n    vendor_keyword, expense_type,\n    debit_id: '53029', credit_id: '21399',\n    classify_by: 'rules', doc_date: emailDate, vat_amount: 0,\n    _rules_source: _source, _rules_doc_type: 'INV',\n    _needs_ai: false, _classify_by: 'rules',\n  },\n  binary,\n};\n"
+      },
+      "id": "7b-rules-classify-node",
+      "name": "7b. Rules Classify",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "route-ai-for-unknown",
+              "leftValue": "={{ $json._source || 'Others' }}",
+              "rightValue": "Others",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and",
+          "conditions[0]": {
+            "leftValue": "={{ true }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "7c-need-ai-node",
+      "name": "7c. Need AI?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1296,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cond-pending-1",
+              "leftValue": "={{ $('18. Append Log').item?.json?.fa_status || '' }}",
+              "rightValue": "pending_review",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and",
+          "conditions[0]": {
+            "leftValue": "={{ $('18. Append Log').item?.json?.fa_status || '' }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "b4a2ace9-1cbf-489c-bbbb-37ac9a845e0a",
+      "name": "18a. Pending Review?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3840,
+        1248
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID",
+        "text": "=⚠️ สุดาเจอรายการที่ต้องรีวิวค่ะบอส\n\n🏷️ ร้าน: {{ $('18. Append Log').item.json.vendor_keyword }}\n💰 ยอด: {{ $('18. Append Log').item.json.amount_original }} {{ $('18. Append Log').item.json.currency }}\n📅 วันที่: {{ $('18. Append Log').item.json.doc_date ? DateTime.fromISO($('18. Append Log').item.json.doc_date).setLocale('th').toFormat('d LLL yyyy') : '-' }}\n📂 ประเภท: {{ $('18. Append Log').item.json.expense_type }}\n\n❗ ติดปัญหา: {{ $('18. Append Log').item.json.remark === 'attachment' ? 'ไม่มีไฟล์แนบใน FA' : $('18. Append Log').item.json.remark }}",
+        "additionalFields": {}
+      },
+      "id": "16ae8b34-11a5-4016-bb4a-b5e5a37728ac",
+      "name": "18b. Telegram Pending Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4528,
+        1232
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_TELEGRAM_API_ID",
+          "name": "Your Telegram Bot API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('10. Build Metadata').item.json._emailAccount }}",
+                    "rightValue": "niwat.tiktokads",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "tiktokads"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('10. Build Metadata').item.json._emailAccount }}",
+                    "rightValue": "niwatha.co",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "niwatha"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "name": "14b. Route by Account (dup)",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        2720,
+        1184
+      ],
+      "id": "4dea3200-f98b-4a8e-958f-7668934d6fcf",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://openapi.flowaccount.com/test/expenses",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "currentPage",
+              "value": "1"
+            },
+            {
+              "name": "pageSize",
+              "value": "50"
+            },
+            {
+              "name": "publishedOn[gte]",
+              "value": "2025-10-01"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "b3053233-b11d-4764-a513-395afbcea178",
+      "name": "10b. FA GET Dedup",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2272,
+        960
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "REPLACE_FA_OAUTH_ID",
+          "name": "Your FlowAccount Sandbox OAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// BUG 5+12 fix: HTTP status fail-safe + exact match for short vendors\nconst fa = $input.item.json || {};\nconst faStatus = fa.statusCode || fa.status?.code;\nconst faOk = faStatus === 200 || faStatus === 0 || !!fa.data || Array.isArray(fa.list);\n\nconst _metaAll = $('10. Build Metadata').all();\nconst _metaItem = _metaAll[$itemIndex] || _metaAll[0] || {};\nconst cur = _metaItem.json || {};\nconst curBinary = _metaItem.binary;\nconst curAmt = parseFloat(cur.amount_original || cur.amount || 0);\nconst curVendor = String(cur._source || cur.source || cur.vendor_keyword || '').toLowerCase().trim();\nconst curDate = String(cur._emailDate || '').substring(0, 10);\nconst curEmailId = String(cur._emailId || '');\n\n// Fail-safe: if FA GET errored (auth/server fail), skip create to avoid silent duplicates\nif (!faOk) {\n  return {\n    json: { ...cur, _fa_exists: true, _fa_skip_reason: 'api_error', _fa_match_count: 0, _fa_match_id: null },\n    binary: curBinary,\n  };\n}\n\n// Guard: skip items with incomplete metadata to prevent empty FA payloads\nconst incomplete = !curEmailId || !curVendor || curVendor === 'others' || curVendor === 'unknown' || curAmt <= 0;\nif (incomplete) {\n  return {\n    json: { ...cur, _fa_exists: true, _fa_skip_reason: 'incomplete_metadata', _fa_match_count: 0, _fa_match_id: null },\n    binary: curBinary,\n  };\n}\n\nconst list = fa.data?.list || fa.list || [];\nconst matches = (Array.isArray(list) ? list : []).filter(row => {\n  const notes = String(row.internalNotes || '');\n  if (curEmailId.length >= 12 && notes.includes(curEmailId)) return true;\n\n  const rowAmt = parseFloat(row.grandTotal || 0);\n  const rowVendor = String(row.contactName || row.internalNotes || '').toLowerCase();\n  const rowDate = String(row.publishedOn || row.dueDate || '').substring(0, 10);\n\n  const amtOk = Math.abs(rowAmt - curAmt) < 0.01;\n\n  // BUG 12 fix: boundary match for vendors <6 chars (avoid 'meta' matching 'metamart')\n  let vendorOk = false;\n  if (curVendor.length < 6) {\n    const escaped = curVendor.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\n    const re = new RegExp('(^|\\\\W)' + escaped + '($|\\\\W)', 'i');\n    vendorOk = re.test(rowVendor);\n  } else {\n    const vendorPrefix = curVendor.substring(0, 6);\n    vendorOk = rowVendor.includes(vendorPrefix);\n  }\n\n  const d1 = new Date(curDate); const d2 = new Date(rowDate);\n  const dayDiff = Math.abs((d1 - d2) / 86400000);\n  const dateOk = !isNaN(dayDiff) && dayDiff <= 1;\n\n  return amtOk && vendorOk && dateOk;\n});\n\nreturn {\n  json: {\n    ...cur,\n    _fa_exists: matches.length > 0,\n    _fa_match_count: matches.length,\n    _fa_match_id: matches[0]?.recordId || matches[0]?.documentId || null,\n    _fa_match_serial: matches[0]?.documentSerial || null,\n  },\n  binary: curBinary,\n};"
+      },
+      "id": "447d1404-b8ea-411c-8b14-6aaeb0a3f42e",
+      "name": "10c. FA Match Check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2480,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "fa-exists-check",
+              "leftValue": "={{ $json._fa_exists }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3584b1cd-a7c2-4310-bc01-b5b00972d263",
+      "name": "10d. Not in FA?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2704,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const m = $input.item.json;\nconst bin = $input.item.binary;\n\n// Category map (systemCode, categoryId, credit/debit account pairs)\n// Default = Marketing & Advertising (1001/40238) — ใช้ได้กับ AI/Ads vendors\nconst MARKETING = {\n  systemCode: 1001, categoryId: 40238,\n  nameLocal: 'การตลาดและโฆษณา', nameForeign: 'Marketing & Advertising',\n  creditCategory: 2, creditId: 4116552, creditCode: '21399',\n  creditNameLocal: 'เจ้าหนี้อื่นๆ', creditNameForeign: 'Other Payables',\n  debitCategory: 5, debitId: 4116696, debitCode: '53029',\n  debitNameLocal: 'ค่าใช้จ่ายด้านโฆษณาและการตลาดอื่นๆ',\n  debitNameForeign: 'Other advertising and marketing expenses'\n};\nconst SOFTWARE = {\n  systemCode: 1015, categoryId: 40252,\n  nameLocal: 'โปรแกรม/ซอฟท์แวร์/แอพลิเคชั่น', nameForeign: 'Software/Applications',\n  creditCategory: 2, creditId: 4116552, creditCode: '21399',\n  creditNameLocal: 'เจ้าหนี้อื่นๆ', creditNameForeign: 'Other Payables',\n  debitCategory: 5, debitId: 4116725, debitCode: '53113',\n  debitNameLocal: 'ค่าโปรแกรมและแอปพลิเคชัน',\n  debitNameForeign: 'Applications'\n};\nconst catMap = {\n  'Anthropic': SOFTWARE,\n  'Midjourney': SOFTWARE,\n  'Freepik': SOFTWARE,\n  'Google': SOFTWARE,\n  'Meta': MARKETING,\n  'TikTok': MARKETING,\n};\nconst cat = catMap[m._source] || MARKETING;\n\nconst pubDate = String(m.doc_date || m._emailDate || new Date().toISOString()).substring(0, 10);\nconst amount = parseFloat(m.amount_original) || 0;\nconst vat = parseFloat(m.vat_amount) || 0;\nconst subTotal = (amount - vat) > 0 ? (amount - vat) : amount;\nconst isVat = vat > 0;\nconst vatRate = isVat ? 7 : 0;\n\nconst desc = (m._source || 'Unknown') + ' - ' + String(m._emailSubject || m._docType || 'INV').substring(0, 80);\n\nconst items = [{\n  systemCode: cat.systemCode,\n  categoryId: cat.categoryId,\n  description: desc,\n  nameLocal: cat.nameLocal,\n  nameForeign: cat.nameForeign,\n  creditCategory: cat.creditCategory,\n  creditId: cat.creditId,\n  creditCode: cat.creditCode,\n  creditNameLocal: cat.creditNameLocal,\n  creditNameForeign: cat.creditNameForeign,\n  debitCategory: cat.debitCategory,\n  debitId: cat.debitId,\n  debitCode: cat.debitCode,\n  debitNameLocal: cat.debitNameLocal,\n  debitNameForeign: cat.debitNameForeign,\n  quantity: 1,\n  unitName: 'ครั้ง',\n  pricePerUnit: subTotal,\n  discountAmount: 0,\n  vatRate: vatRate,\n  total: subTotal\n}];\n\nconst internalNotesObj = {\n  emailId: m._emailId || '',\n  docType: m._docType || '',\n  owner: m._owner || '',\n  fileName: m._fileName || '',\n  source: 'n8n-workflow-5AtYIcFLN9XmSGJg'\n};\n\nconst payload = {\n  contactName: m._source || 'Unknown Vendor',\n  contactBranch: 'สำนักงานใหญ่',\n  publishedOn: pubDate,\n  dueDate: pubDate,\n  creditType: 3,\n  isVatInclusive: false,\n  useInlineDiscount: false,\n  useInlineVat: false,\n  items: items,\n  subTotal: subTotal,\n  discountAmount: 0,\n  totalAfterDiscount: subTotal,\n  exemptAmount: 0,\n  vatableAmount: isVat ? subTotal : 0,\n  isVat: isVat,\n  vatAmount: vat,\n  grandTotal: amount,\n  remarks: 'Auto from n8n - ' + String(m._emailSubject || '').substring(0, 80),\n  internalNotes: JSON.stringify(internalNotesObj)\n};\n\nreturn { json: { ...m, _fa_payload: payload }, binary: bin };"
+      },
+      "id": "1e28e059-6729-4c04-aaf4-d34717e33ab6",
+      "name": "10e. FA Build Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        1184
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openapi.flowaccount.com/test/expenses/inline",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json._fa_payload) }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "8210fdfd-96f4-48a5-801c-45b9de73f6ec",
+      "name": "10f. FA Create Expense",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1984,
+        1184
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "REPLACE_FA_OAUTH_ID",
+          "name": "Your FlowAccount Sandbox OAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const idx = $itemIndex;\nconst src = $('10e. FA Build Payload').all()[idx] || {};\nconst srcJson = src.json || {};\nconst bin = src.binary || {};\n\nconst resp = $input.item.json || {};\n\n// FA sandbox returns { statusCode, data: {...} }; some endpoints use { status: {code: 0} } or legacy { status: true }\nconst id = (resp?.data?.list?.[0]?.id)\n  || (resp?.data?.recordId)\n  || (resp?.data?.id)\n  || (resp?.id)\n  || null;\n\nconst createOk = !!(id && (resp?.statusCode === 200 || resp?.status?.code === 0 || resp?.status === true));\n\nreturn {\n  json: {\n    ...srcJson,\n    _fa_expense_id: id,\n    _fa_create_status: createOk,\n    _fa_create_response: resp\n  },\n  binary: bin\n};"
+      },
+      "id": "a495bfd1-79c1-47c8-bdfe-951f704d3f59",
+      "name": "10g. FA Restore Binary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2208,
+        1184
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://openapi.flowaccount.com/test/expenses/' + $json._fa_expense_id + '/attachment' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "id": "1c8f3386-314d-4080-a7e7-68f3236fc2af",
+      "name": "10h. FA Attach Receipt",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1776,
+        1712
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "REPLACE_FA_OAUTH_ID",
+          "name": "Your FlowAccount Sandbox OAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "fa-create-ok-check",
+              "leftValue": "={{ $json._fa_create_status }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d7a2ddbe-7e79-45eb-9581-ff4e9c87c771",
+      "name": "10f1. FA Created OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2432,
+        1248
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cond-notdup-1",
+              "leftValue": "={{ $('10c. FA Match Check').isExecuted ? String($('10c. FA Match Check').item?.json?._fa_exists ?? true) : 'true' }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3a903918-bbec-4137-9ce5-7a29612b4984",
+      "name": "18c. Not Duplicate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3376,
+        1264
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {
+          "joinPages": true
+        }
+      },
+      "id": "76178ff1-d914-476f-9403-a047d3674949",
+      "name": "9b. PDF Extract Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1552,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// BP-2: Parse PDF fields from 9b extracted text, merge with upstream metadata\nconst pdf = $input.item.json || {};\nconst pdfBinary = $input.item.binary || {};\nconst text = pdf.text || '';\n\n// Fetch upstream email metadata from 7b. Rules Classify (preserved via pairedItem)\nlet upstream = {};\nlet upstreamBinary = {};\ntry {\n  const up = $('7b. Rules Classify').item;\n  upstream = up?.json || {};\n  upstreamBinary = up?.binary || {};\n} catch(e) { upstream = {}; upstreamBinary = {}; }\n\nconst datePatterns = [\n  /Invoice\\s+[Dd]ate\\s*[:\\s]+([^\\n]+)/,\n  /Issue\\s+[Dd]ate\\s*[:\\s]+([^\\n]+)/,\n  /Receipt\\s+[Dd]ate\\s*[:\\s]+([^\\n]+)/,\n  /Date\\s+paid\\s*[:\\s]+([^\\n]+)/,\n  /\\u0e27\\u0e31\\u0e19\\u0e17\\u0e35\\u0e48\\u0e2d\\u0e2d\\u0e01\\u0e43\\u0e1a\\u0e01\\u0e33\\u0e01\\u0e31\\u0e1a[:\\s]+([^\\n]+)/,\n  /\\u0e27\\u0e31\\u0e19\\u0e17\\u0e35\\u0e48[:\\s]+([^\\n]+)/\n];\n\nfunction parseDocDate(rawText) {\n  for (const re of datePatterns) {\n    const m = rawText.match(re);\n    if (m && m[1]) {\n      const raw = m[1].trim().replace(/[,]+$/, '');\n      const d = new Date(raw);\n      if (!isNaN(d.getTime())) {\n        let y = d.getFullYear();\n        if (y > 2500) { y = y - 543; d.setFullYear(y); }\n        return d;\n      }\n      const nums = raw.match(/(\\d{1,2})[\\/\\-\\s](\\d{1,2}|[A-Za-z]+)[\\/\\-\\s](\\d{2,4})/);\n      if (nums) {\n        const d2 = new Date(nums[0].replace(/-/g,'/'));\n        if (!isNaN(d2.getTime())) {\n          let y = d2.getFullYear();\n          if (y > 2500) { y = y - 543; d2.setFullYear(y); }\n          return d2;\n        }\n      }\n    }\n  }\n  return null;\n}\n\nconst nowMs = Date.now();\nconst tomorrowMs = nowMs + 24 * 60 * 60 * 1000;\nconst minYear = 2020;\n\nlet parsed = parseDocDate(text);\nlet doc_date_source = 'pdf';\nlet doc_date_fallback = false;\n\nif (parsed) {\n  const y = parsed.getFullYear();\n  if (y < minYear || parsed.getTime() > tomorrowMs) {\n    parsed = null;\n  }\n}\n\nlet doc_date = '';\nif (parsed) {\n  doc_date = parsed.toISOString().slice(0, 10);\n} else {\n  doc_date_source = 'email';\n  doc_date_fallback = true;\n  const emailDate = upstream._emailDate || '';\n  if (emailDate) {\n    const ed = new Date(emailDate);\n    if (!isNaN(ed.getTime())) {\n      doc_date = ed.toISOString().slice(0, 10);\n    } else {\n      doc_date = String(emailDate).slice(0, 10);\n    }\n  }\n}\n\nlet invoice_number_pdf = '';\nlet receipt_number_pdf = '';\nconst invMatch = text.match(/Invoice\\s+number\\s*[:\\s]*([A-Za-z0-9\\-\\u0000]+)/i);\nif (invMatch) invoice_number_pdf = invMatch[1].replace(/\\u0000/g, '-');\nconst recMatch = text.match(/Receipt\\s+number\\s*[:\\s]*([A-Za-z0-9\\-\\u0000]+)/i);\nif (recMatch) receipt_number_pdf = recMatch[1].replace(/\\u0000/g, '-');\n\nlet amount_from_pdf = '';\nlet vat_from_pdf = '';\nconst totalMatch = text.match(/Total\\s*\\$?([\\d,]+\\.\\d{2})/i);\nif (totalMatch) amount_from_pdf = totalMatch[1].replace(/,/g, '');\nconst vatMatch = text.match(/VAT[^\\n]*\\$?([\\d,]+\\.\\d{2})/i);\nif (vatMatch) vat_from_pdf = vatMatch[1].replace(/,/g, '');\n\nconst binary = (pdfBinary && Object.keys(pdfBinary).length > 0) ? pdfBinary : upstreamBinary;\n\nreturn {\n  json: {\n    ...upstream,\n    _pdf_text: text,\n    doc_date,\n    doc_date_source,\n    doc_date_fallback,\n    invoice_number_pdf,\n    receipt_number_pdf,\n    amount_from_pdf,\n    vat_from_pdf,\n    // Override upstream amount_original with PDF-extracted amount when available\n    amount_original: amount_from_pdf || upstream.amount_original || ''\n  },\n  binary\n};"
+      },
+      "id": "68f6f2e3-bbb4-4e48-b343-3d105b4b6a6a",
+      "name": "9c. PDF Parse Fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1776,
+        608
+      ]
+    }
+  ],
+  "connections": {
+    "1. Schedule (Daily 9am)": {
+      "main": [
+        [
+          {
+            "node": "2. Gmail [niwatha.co]",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "4. Gmail [tiktokads]",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Gmail [niwatha.co]": {
+      "main": [
+        [
+          {
+            "node": "3. Get [niwatha.co]",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Get [niwatha.co]": {
+      "main": [
+        [
+          {
+            "node": "6. Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Gmail [tiktokads]": {
+      "main": [
+        [
+          {
+            "node": "5. Get [tiktokads]",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Get [tiktokads]": {
+      "main": [
+        [
+          {
+            "node": "6. Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "6. Merge": {
+      "main": [
+        [
+          {
+            "node": "7. Dedup + Split",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8. AI: Classify & Extract": {
+      "main": [
+        [
+          {
+            "node": "9. Vendor Map",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9. Vendor Map": {
+      "main": [
+        [
+          {
+            "node": "10. Build Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10. Build Metadata": {
+      "main": [
+        [
+          {
+            "node": "10b. FA GET Dedup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11. HTTP: Find/Create Folder": {
+      "main": [
+        [
+          {
+            "node": "12. Add Folder ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12. Add Folder ID": {
+      "main": [
+        [
+          {
+            "node": "13. Upload GDrive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "13. Upload GDrive": {
+      "main": [
+        [
+          {
+            "node": "14. Route by Account",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "14. Route by Account": {
+      "main": [
+        [
+          {
+            "node": "15a. Mark Read [tiktokads]",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "15b. Mark Read [niwatha.co]",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "19. Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "20. Telegram Notify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "21a. Lookup Last Entry": {
+      "main": [
+        [
+          {
+            "node": "21b. Build Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "21b. Build Summary": {
+      "main": [
+        [
+          {
+            "node": "21. Telegram Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7b. Rules Classify": {
+      "main": [
+        [
+          {
+            "node": "7c. Need AI?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7c. Need AI?": {
+      "main": [
+        [
+          {
+            "node": "8. AI: Classify & Extract",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "9b. PDF Extract Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "18. Append Log": {
+      "main": [
+        [
+          {
+            "node": "18a. Pending Review?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "18a. Pending Review?": {
+      "main": [
+        [
+          {
+            "node": "18b. Telegram Pending Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "21a. Lookup Last Entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10b. FA GET Dedup": {
+      "main": [
+        [
+          {
+            "node": "10c. FA Match Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10c. FA Match Check": {
+      "main": [
+        [
+          {
+            "node": "10d. Not in FA?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10d. Not in FA?": {
+      "main": [
+        [
+          {
+            "node": "10e. FA Build Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "14b. Route by Account (dup)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "14b. Route by Account (dup)": {
+      "main": [
+        [
+          {
+            "node": "15a. Mark Read [tiktokads]",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "15b. Mark Read [niwatha.co]",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10e. FA Build Payload": {
+      "main": [
+        [
+          {
+            "node": "10f. FA Create Expense",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10f. FA Create Expense": {
+      "main": [
+        [
+          {
+            "node": "10g. FA Restore Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10h. FA Attach Receipt": {
+      "main": [
+        [
+          {
+            "node": "11. HTTP: Find/Create Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10g. FA Restore Binary": {
+      "main": [
+        [
+          {
+            "node": "10f1. FA Created OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10f1. FA Created OK?": {
+      "main": [
+        [
+          {
+            "node": "10h. FA Attach Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "11. HTTP: Find/Create Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7. Dedup + Split": {
+      "main": [
+        [
+          {
+            "node": "7b. Rules Classify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9b. PDF Extract Text": {
+      "main": [
+        [
+          {
+            "node": "9c. PDF Parse Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9c. PDF Parse Fields": {
+      "main": [
+        [
+          {
+            "node": "9. Vendor Map",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "15a. Mark Read [tiktokads]": {
+      "main": [
+        [
+          {
+            "node": "18c. Not Duplicate?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "15b. Mark Read [niwatha.co]": {
+      "main": [
+        [
+          {
+            "node": "18c. Not Duplicate?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "18c. Not Duplicate?": {
+      "main": [
+        [
+          {
+            "node": "18. Append Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "5AtYIcFLN9XmSGJg",
+    "timezone": "Asia/Bangkok"
+  }
+}
